@@ -100,6 +100,11 @@
     - id: plugin-inventory
       name: '@pentest-harness/dsh-host-plugin-inventory'
 
+    # Read-only Web routes over the Senpai engagement toolkit's `.senpai/`
+    # workspace (findings, engagement metadata, audit log, evidence files).
+    - id: senpai-findings
+      name: '@pentest-harness/dsh-host-senpai-findings'
+
     # The API gateway: the transport-agnostic dispatch face every client shape
     # shares. The base layer's agent-default-model service owns the default model.
     - id: api-gateway
@@ -205,6 +210,11 @@
 
     - id: ui-settings-plugin-inventory
       name: '@pentest-harness/dsh-client-ui-settings-plugin-inventory'
+
+    # Senpai Findings: live severity cards, table, detail and audit timeline
+    # over the senpai-findings host routes, as its own Settings section.
+    - id: ui-senpai-findings
+      name: '@pentest-harness/dsh-client-ui-senpai-findings'
 
     - id: ui-conversation
       name: '@pentest-harness/dsh-client-ui-conversation'

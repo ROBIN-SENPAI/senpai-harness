@@ -1362,6 +1362,9 @@ importers:
       '@pentest-harness/dsh-client-ui-renderer':
         specifier: workspace:^
         version: link:../../client/ui-renderer
+      '@pentest-harness/dsh-client-ui-senpai-findings':
+        specifier: workspace:^
+        version: link:../../client/ui-senpai-findings
       '@pentest-harness/dsh-client-ui-settings':
         specifier: workspace:^
         version: link:../../client/ui-settings
@@ -1443,6 +1446,9 @@ importers:
       '@pentest-harness/dsh-host-plugin-inventory':
         specifier: workspace:^
         version: link:../../host/plugin-inventory
+      '@pentest-harness/dsh-host-senpai-findings':
+        specifier: workspace:^
+        version: link:../../host/senpai-findings
       '@pentest-harness/dsh-host-webserver':
         specifier: workspace:^
         version: link:../../host/webserver
@@ -2545,6 +2551,45 @@ importers:
       '@types/react-dom':
         specifier: ~18.3.0
         version: 18.3.7(@types/react@18.3.31)
+      react:
+        specifier: ^18.2.0
+        version: 18.3.1
+      react-dom:
+        specifier: ^18.2.0
+        version: 18.3.1(react@18.3.1)
+
+  packages/client/ui-senpai-findings:
+    devDependencies:
+      '@pentest-harness/cordis':
+        specifier: workspace:^
+        version: link:../../../vendor/cordis
+      '@pentest-harness/dsh-client-locale':
+        specifier: workspace:^
+        version: link:../locale
+      '@pentest-harness/dsh-client-runtime':
+        specifier: workspace:^
+        version: link:../runtime
+      '@pentest-harness/dsh-client-test-runtime':
+        specifier: workspace:^
+        version: link:../../test-support/client-runtime
+      '@pentest-harness/dsh-client-ui-primitives':
+        specifier: workspace:^
+        version: link:../ui-primitives
+      '@pentest-harness/dsh-client-ui-settings':
+        specifier: workspace:^
+        version: link:../ui-settings
+      '@pentest-harness/dsh-client-ui-slots':
+        specifier: workspace:^
+        version: link:../ui-slots
+      '@pentest-harness/dsh-invariants':
+        specifier: workspace:^
+        version: link:../../runtime-diagnostics/invariants
+      '@testing-library/react':
+        specifier: ^16.1.0
+        version: 16.3.2(@testing-library/dom@10.4.1)(@types/react-dom@18.3.7(@types/react@18.3.31))(@types/react@18.3.31)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
+      '@types/react':
+        specifier: ~18.3.1
+        version: 18.3.31
       react:
         specifier: ^18.2.0
         version: 18.3.1
@@ -5247,6 +5292,21 @@ importers:
       '@pentest-harness/dsh-typert-protocol':
         specifier: workspace:^
         version: link:../../typert/protocol
+
+  packages/host/senpai-findings:
+    devDependencies:
+      '@pentest-harness/cordis':
+        specifier: workspace:^
+        version: link:../../../vendor/cordis
+      '@pentest-harness/cordis-plugin-loader':
+        specifier: workspace:^
+        version: link:../../../vendor/loader
+      '@pentest-harness/dsh-host-webserver':
+        specifier: workspace:^
+        version: link:../webserver
+      '@pentest-harness/dsh-invariants':
+        specifier: workspace:^
+        version: link:../../runtime-diagnostics/invariants
 
   packages/host/webserver:
     dependencies:

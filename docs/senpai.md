@@ -43,11 +43,15 @@ senpai report --format html                   # also: md, json, sarif
 
 ### Findings dashboard
 
+The primary view is **Settings → Findings** inside the Senpai Harness web app (`pnpm dsh web` / the packaged app): severity cards (click to filter), a findings table, a detail pane with reproduction, remediation, references and hashed evidence downloads, and the audit timeline, polling the current engagement every few seconds. It reads the same `.senpai/` workspace as the CLI, over the app's own `webServer` (`GET /senpai/api/state`, `GET /senpai/evidence/<name>`).
+
+For headless use without the web app, the standalone CLI dashboard still works:
+
 ```sh
 senpai dashboard --open        # http://127.0.0.1:4747 (override with --port)
 ```
 
-A live, read-only page for the current engagement: severity cards (click to filter), a findings table, a detail pane with reproduction, remediation, references and hashed evidence downloads, and the audit timeline. It refreshes every few seconds, binds to `127.0.0.1` only, and serves only the engagement data and the `evidence/` folder.
+Same read-only view (severity cards, table, detail pane, audit timeline), as its own zero-dependency Node HTTP server bound to `127.0.0.1`.
 
 ## Tools container
 
