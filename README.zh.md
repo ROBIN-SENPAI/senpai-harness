@@ -75,6 +75,16 @@ pnpm dsh web
 
 ## 许可证
 
-[MIT](LICENSE)
+Senpai Harness 衍生自 [pentest-harness](https://github.com/S1N6H/pentest-harness)（MIT
+许可证，© 2026 DeepSeek），该部分依旧遵循 MIT 许可证，见 [LICENSE](LICENSE)。
+
+Senpai 原创部分——`skills/senpai-*`、`tools/senpai/`、`senpai-findings`
+宿主/客户端包、Senpai 品牌资产，以及 Senpai 专属文档——版权归 ROBIN-SENPAI
+所有，保留一切权利。未经书面许可，不得复制、修改、再分发或以任何方式重用这部分原创内容。详见
+[NOTICE-SENPAI.md](NOTICE-SENPAI.md)。
+
+随附的第三方技能集合（`skills/claude-red/`、`skills/ctf-skills/`、
+`skills/android-reverse-engineering/`）各自保留其上游许可证，详见各目录自己的
+`NOTICE.md`。
 
 第三方依赖及其许可证见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。

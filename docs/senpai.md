@@ -7,7 +7,8 @@ Senpai Harness adds an engagement layer on top of the agent harness: bundled pen
 ```sh
 pnpm install && pnpm build
 node scripts/senpai-install-skills.mjs     # copies skills/ into ~/.dsh/skills
-pnpm dsh web                               # choose the "Senpai Mode" preset
+cd apps/cli && npm link                    # one-time: puts `senpai` on PATH
+senpai                                      # boots the web UI; choose "Senpai Mode"
 ```
 
 Set `SENPAI_SKILLS_DIR=<repo>/skills` instead of installing if you prefer to load the skills in place.
@@ -51,7 +52,7 @@ senpai report --format html                   # also: md, json, sarif
 
 ### Findings dashboard
 
-The primary view is **Settings → Findings** inside the Senpai Harness web app (`pnpm dsh web` / the packaged app): severity cards (click to filter), a findings table, a detail pane with reproduction, remediation, references and hashed evidence downloads, and the audit timeline, polling the current engagement every few seconds. It reads the same `.senpai/` workspace as the CLI, over the app's own `webServer` (`GET /senpai/api/state`, `GET /senpai/evidence/<name>`).
+The primary view is **Settings → Findings** inside the Senpai Harness web app (`senpai` / the packaged app): severity cards (click to filter), a findings table, a detail pane with reproduction, remediation, references and hashed evidence downloads, and the audit timeline, polling the current engagement every few seconds. It reads the same `.senpai/` workspace as the CLI, over the app's own `webServer` (`GET /senpai/api/state`, `GET /senpai/evidence/<name>`).
 
 For headless use without the web app, the standalone CLI dashboard still works:
 

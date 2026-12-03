@@ -57,29 +57,33 @@ Download the full video
 
 ## Quick start
 
+Download and set up once:
+
 ```sh
 git clone https://github.com/ROBIN-SENPAI/senpai-harness.git
 cd senpai-harness
-pnpm install
-pnpm build
-node scripts/senpai-install-skills.mjs   # install the Senpai skills
-pnpm dsh web
+pnpm install && pnpm build && node scripts/senpai-install-skills.mjs && cd apps/cli && npm link
 ```
 
-The Web UI opens at **http://127.0.0.1:2323** in your browser.
+From then on, just type:
 
-> If `pnpm dsh` is not on your PATH, use `pnpm exec dsh web` or
-> `node apps/cli/lib/index.js web`.
+```sh
+senpai
+```
+
+in any terminal — it boots straight into the Web UI at **http://127.0.0.1:2323** and opens
+your browser. No other flags or commands needed.
 
 ### Requirements
 
 - **Node.js 20+** (Node 22 recommended)
 - **pnpm** (`npm i -g pnpm`)
 
-### Run on another port
+### Options
 
 ```sh
-pnpm dsh web --port 3000
+senpai --no-open          # don't open a browser
+senpai --port 3000        # run on another port
 ```
 
 ---
@@ -107,38 +111,15 @@ pnpm dsh web --port 3000
 
 ## License
 
-MIT
-
----
-
-<div align="center">
-
-### ⚡ Sponsored by HackWithClaude
-
-<br/>
-
-<p>
-  <a href="https://hackwithclaude.com" target="_blank" rel="noopener noreferrer">
-    <img src="https://img.shields.io/badge/HackWithClaude-Elevate%20Your%20AI%20Game-4D6BFE?style=for-the-badge&logo=claude&logoColor=white&labelColor=18181B"
-         alt="HackWithClaude — Elevate Your AI Game" />
-  </a>
-</p>
-
-**Unlimited AI models · One platform · Zero limits**
-
-Access every major model — Claude, GPT, Gemini, and more — in one place.
-Built for builders who ship.
-
-🚀 Visit HackWithClaude.com · 💡 Explore the models
-
-</div>
-
----
-
-## Attribution
-
 Senpai Harness is derived from [pentest-harness](https://github.com/S1N6H/pentest-harness)
-(MIT License, © 2026 DeepSeek). The Senpai skills under `skills/senpai-*` and the
-engagement toolkit under `tools/senpai/` are new. The skills under `skills/claude-red/`
-are from [claude-red](https://github.com/SnailSploit/claude-red) (MIT); see
-`skills/claude-red/NOTICE.md`.
+(MIT License, © 2026 DeepSeek), which remains under that MIT License — see [LICENSE](LICENSE).
+
+The Senpai-original work — `skills/senpai-*`, `tools/senpai/`, the `senpai-findings`
+host/client packages, the Senpai brand assets, and the Senpai-specific documentation —
+is **© ROBIN-SENPAI. All rights reserved.** No modification, redistribution, or reuse
+of this original work is permitted without prior written permission. See
+[NOTICE-SENPAI.md](NOTICE-SENPAI.md).
+
+The vendored third-party skill collections (`skills/claude-red/`, `skills/ctf-skills/`,
+`skills/android-reverse-engineering/`) each keep their own upstream license — see each
+folder's own `NOTICE.md`.
