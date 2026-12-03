@@ -36,6 +36,7 @@ click auto-discovers your models and you're running.
 - **Multi-provider LLM engine** — OpenAI Chat Completions & Responses, Anthropic Messages, DeepSeek, and any custom OpenAI-compatible gateway with one-click model auto-discovery
 - **Full agent toolset** — shell, filesystem, web research, skills, goals, subagents, background jobs, and workflow control
 - **Senpai Mode** — a professional offensive-security operating standard for authorized engagements
+- **Senpai Chat** — a general-purpose preset for everyday coding, research, and automation, low-friction and direct
 - **Provider cards** — live connection testing, enabled/disabled toggles, per-model context badges
 - **Durable sessions** — JSONL/SQLite persistence with replay; resume exactly where you left off
 - **Context that never dies** — token metering, automatic compaction, and tool-result pruning
