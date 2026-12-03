@@ -22,7 +22,7 @@ Issues = "https://github.com/S1N6H/pentest-harness/issues"
 Source = "https://github.com/S1N6H/pentest-harness"
 
 [dependency-groups]
-test = ["pytest>=8.0"]
+test = ["pytest>=9.2.0"]
 
 [tool.pytest.ini_options]
 addopts = "-q"
