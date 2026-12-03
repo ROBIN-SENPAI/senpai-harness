@@ -1,0 +1,12 @@
+# Usage: docker compose -f docker/docker-compose.senpai.yml run --rm senpai
+services:
+  senpai:
+    build:
+      context: ..
+      dockerfile: docker/senpai-tools.Dockerfile
+    image: senpai-tools
+    stdin_open: true
+    tty: true
+    volumes:
+      - ../engagement:/work
+    # Add `network_mode: host` only if you need raw access to a lab network.
