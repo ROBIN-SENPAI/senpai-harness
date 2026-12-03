@@ -24,6 +24,14 @@ Set `SENPAI_SKILLS_DIR=<repo>/skills` instead of installing if you prefer to loa
 | `senpai-ctf` | CTF and lab workflow |
 | `senpai-reporting` | recording findings and generating reports |
 
+Also bundled, vendored third-party collections (each with its own `NOTICE.md` and
+`LICENSE`): `claude-red` (offensive technique skills across web, API, auth, crypto,
+exploit-dev, fuzzing, mobile, network, cloud, container, active-directory, AI,
+CI/CD, privesc, recon, post-exploitation, utility), `ctf-skills` (CTF crypto,
+pwn, reverse engineering, forensics, OSINT, web, AI/ML), and
+`android-reverse-engineering` (APK decompilation, call-flow analysis, API
+extraction with jadx/Frida).
+
 ## Toolkit (`tools/senpai/senpai.mjs`)
 
 Zero-dependency Node script. Data is stored in `./.senpai/` (or `$SENPAI_WORKSPACE/.senpai/`).

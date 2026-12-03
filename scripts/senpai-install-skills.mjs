@@ -24,17 +24,18 @@ const install = (from, name) => {
   writeFileSync(file, text)
   n++
 }
-for (const e of readdirSync(src, { withFileTypes: true })) {
-  if (e.isDirectory() && e.name.startsWith('senpai-')) install(join(src, e.name), e.name)
-}
-// claude-red is nested as <category>/<skill>/SKILL.md; each skill is installed flat.
-const red = join(src, 'claude-red')
-if (existsSync(red)) {
-  for (const cat of readdirSync(red, { withFileTypes: true }).filter(e => e.isDirectory())) {
-    for (const skill of readdirSync(join(red, cat.name), { withFileTypes: true }).filter(e => e.isDirectory())) {
-      if (existsSync(join(red, cat.name, skill.name, 'SKILL.md'))) install(join(red, cat.name, skill.name), skill.name)
-    }
+// Every folder nesting depth is its own vendor layout (senpai-*/android-* sit
+// directly in `skills/`, claude-red nests category/skill, ctf-skills nests one
+// level), so walk the tree and install each directory that directly contains a
+// SKILL.md, by its own folder name, without recursing further into it.
+const walk = (dir) => {
+  for (const e of readdirSync(dir, { withFileTypes: true })) {
+    if (!e.isDirectory()) continue
+    const sub = join(dir, e.name)
+    if (existsSync(join(sub, 'SKILL.md'))) install(sub, e.name)
+    else walk(sub)
   }
 }
+walk(src)
 console.log(`Installed ${n} Senpai skills into ${dest}`)
 console.log(`Toolkit: node ${toolkit}`)
