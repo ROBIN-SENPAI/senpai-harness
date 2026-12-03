@@ -302,6 +302,15 @@
       config:
         providerName: fork
 
+    # Dormant unless an agent preset's own `tool-subagent-claude-code` row
+    # removes its `disabled: true` — this only registers the provider on
+    # `ctx.subagents`; a preset still decides whether its agent gets the tool
+    # that calls it. Requires the official Claude Code CLI on PATH, logged in
+    # (`claude login`) with the user's own Claude Pro/Max subscription or an
+    # API key — this provider never reads or stores credentials itself.
+    - id: subagent-claude-code
+      name: '@pentest-harness/dsh-subagent-claude-code'
+
     # Continuable background children are selected per delegation tool. The
     # separately loaded follow-up tool registers the one global `send_message`.
     - id: tool-subagent-control

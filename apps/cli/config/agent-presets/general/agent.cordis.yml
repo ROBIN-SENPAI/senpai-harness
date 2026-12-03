@@ -256,7 +256,6 @@
 
     - id: tool-subagent-claude-code
       name: '@pentest-harness/dsh-tool-subagent'
-      disabled: true
       config:
         provider: claude-code
         toolName: subagent_claude_code

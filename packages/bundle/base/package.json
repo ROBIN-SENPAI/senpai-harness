@@ -85,6 +85,7 @@
     "@pentest-harness/dsh-spill-local": "workspace:^",
     "@pentest-harness/dsh-spill-policy": "workspace:^",
     "@pentest-harness/dsh-subagent": "workspace:^",
+    "@pentest-harness/dsh-subagent-claude-code": "workspace:^",
     "@pentest-harness/dsh-subagent-fork-in-process": "workspace:^",
     "@pentest-harness/dsh-subagent-spawn-in-process": "workspace:^",
     "@pentest-harness/dsh-subprocess-local": "workspace:^",
