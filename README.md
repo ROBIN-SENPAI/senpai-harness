@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="docs/images/pentest-harness-banner-1200.png" alt="Senpai Harness — Your senpai for security testing" width="100%" />
+<img src="docs/images/senpai-banner-1200.png" alt="Senpai Harness — Your senpai for security testing" width="100%" />
 
 # Senpai Harness
 

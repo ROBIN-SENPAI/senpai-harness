@@ -65,7 +65,7 @@ export function WorkspaceChip({ buttonRef, label, menuOpen = false, onClick, t }
 }
 
 /**
- * The soft blue backdrop ellipse (figma 313:14109). Rendered by the hero
+ * The soft brand-orange backdrop ellipse (figma 313:14109). Rendered by the hero
  * owner (ConversationRoot), not HeroShell, so it can center on the input
  * card; the owner's className supplies all positioning.
  * @param props.className - positioning class from the owner.
@@ -92,7 +92,7 @@ export function HeroGlow({ className }: { className?: string | undefined }) {
         </filter>
       </defs>
       <g filter={`url(#${glowFilterId})`}>
-        <ellipse cx="525.5" cy="234" rx="425.5" ry="134" fill="#6187D8" fillOpacity="0.08" />
+        <ellipse cx="525.5" cy="234" rx="425.5" ry="134" fill="#F97316" fillOpacity="0.1" />
       </g>
     </svg>
   )
@@ -119,10 +119,10 @@ export function HeroShell({ t, renderSlot, children }: HeroShellProps) {
     <div className={css.root}>
       <div className={css.stack}>
         <div className={css.headline}>
-          {/* figma 34:10412: fish 34×25 leading the headline, gap 10. */}
+          {/* Senpai emblem stacked above the headline. */}
           <span className={css.fishHitbox}>
-            {renderSlot('conversation.hero.brand.mark', { size: 34, className: css.fish }, {
-              fallback: <FishLogo size={34} className={css.fish} />,
+            {renderSlot('conversation.hero.brand.mark', { size: 72, className: css.fish }, {
+              fallback: <FishLogo size={72} className={css.fish} />,
             })}
           </span>
           <span className={css.headlineText}>{t('hero.headline')}</span>

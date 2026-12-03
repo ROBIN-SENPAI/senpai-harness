@@ -236,9 +236,9 @@
   padding: 8px 16px;
   margin: 0 2px 8px;
   box-sizing: border-box;
-  border: 1px solid var(--dsw-alias-border-l2);
+  border: 1px solid color-mix(in srgb, var(--dsw-senpai-orange) 45%, transparent);
   border-radius: 12px;
-  background: var(--dsw-alias-button-elevated-fill);
+  background: color-mix(in srgb, var(--dsw-senpai-orange) 12%, transparent);
   color: var(--dsw-alias-label-primary);
   font-size: 14px;
   font-weight: 500;
@@ -248,7 +248,7 @@
 }
 
 .newSession:hover {
-  background: var(--dsw-alias-button-floating-hover);
+  background: color-mix(in srgb, var(--dsw-senpai-orange) 22%, transparent);
 }
 
 .collapsed .newSession {

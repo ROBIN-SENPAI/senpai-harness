@@ -15,8 +15,8 @@ function div(className: string | undefined, text?: string): HTMLDivElement {
 }
 
 /** Senpai logo image for the framework-free boot page. */
-const markSvg = `<svg width="131" height="40" viewBox="0 0 522 159" fill="none" aria-hidden="true">
-  <image href="/brand/pentest-harness.png" x="0" y="0" width="522" height="159" preserveAspectRatio="xMidYMid meet"/>
+const markSvg = `<svg width="125" height="40" viewBox="0 0 1200 384" fill="none" aria-hidden="true">
+  <image href="/brand/senpai-wordmark.png" x="0" y="0" width="1200" height="384" preserveAspectRatio="xMidYMid meet"/>
 </svg>`
 
 /** Kernel-owned page mounted below the application's root element. */

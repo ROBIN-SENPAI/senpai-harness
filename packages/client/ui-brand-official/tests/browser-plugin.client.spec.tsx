@@ -68,8 +68,8 @@ describe('official browser-brand plugin', () => {
   it('renders the official name independently from both requested mark sizes', () => {
     const name = render(<OfficialBrandName />)
     const nameSvg = name.container.querySelector('svg')
-    expect(nameSvg?.getAttribute('viewBox')).toBe('0 0 522 159')
-    expect(nameSvg?.getAttribute('width')).toBe('131')
+    expect(nameSvg?.getAttribute('viewBox')).toBe('0 0 1200 384')
+    expect(nameSvg?.getAttribute('width')).toBe('125')
     expect(nameSvg?.getAttribute('height')).toBe('40')
     name.unmount()
 
