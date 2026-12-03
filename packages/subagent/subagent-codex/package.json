@@ -49,7 +49,7 @@
   "dependencies": {
     "@pentest-harness/dsh-sdk-protocol": "workspace:^",
     "@pentest-harness/schemastery": "workspace:^",
-    "@openai/codex": "0.147.0"
+    "@openai/codex": "0.166.0"
   },
   "devDependencies": {
     "@pentest-harness/cordis-plugin-loader": "workspace:^",
