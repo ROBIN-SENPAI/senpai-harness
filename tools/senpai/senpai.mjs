@@ -309,6 +309,19 @@ function cmdStatus() {
   console.log(`Findings: ${fs.length} (${SEVERITIES.map(s => `${s}:${fs.filter(f => f.severity === s).length}`).join(' ')})`)
 }
 
+async function cmdDashboard({ flags }) {
+  const port = flags.port !== undefined ? Number(flags.port) : 4747
+  if (!Number.isInteger(port) || port < 1 || port > 65535) die('--port must be 1-65535')
+  const { startDashboard } = await import('./dashboard.mjs')
+  try { await startDashboard({ paths, port }) } catch (e) { die(`cannot listen on 127.0.0.1:${port} (${e.code ?? e.message})`) }
+  const url = `http://127.0.0.1:${port}/`
+  console.log(`Senpai dashboard: ${url}  (read-only, local only; Ctrl+C to stop)`)
+  if (flags.open) {
+    const [bin, ...a] = process.platform === 'win32' ? ['cmd', '/c', 'start', '', url] : process.platform === 'darwin' ? ['open', url] : ['xdg-open', url]
+    spawn(bin, a, { stdio: 'ignore', detached: true }).unref()
+  }
+}
+
 const HELP = `senpai — engagement toolkit (data in ./.senpai or $SENPAI_WORKSPACE/.senpai)
 
   init [--name N] [--client C] [--tester T] [--scope a,b] [--out-of-scope x] [--authorization "ref"] [--force]
@@ -321,11 +334,12 @@ const HELP = `senpai — engagement toolkit (data in ./.senpai or $SENPAI_WORKSP
   log "note" [--target host]
   run -- <command> [args]          run a command; output -> evidence vault, hash -> audit log
   report [--format md|html|json|sarif] [--out FILE] [--include-unconfirmed]
+  dashboard [--port 4747] [--open]  live read-only findings dashboard on 127.0.0.1
 `
 
 const [cmd, ...rest] = process.argv.slice(2)
 const args = parseArgs(rest)
-const table = { init: cmdInit, status: cmdStatus, finding: cmdFinding, evidence: cmdEvidence, log: cmdLog, run: cmdRun, report: cmdReport }
+const table = { init: cmdInit, status: cmdStatus, finding: cmdFinding, evidence: cmdEvidence, log: cmdLog, run: cmdRun, report: cmdReport, dashboard: cmdDashboard }
 if (!cmd || cmd === 'help' || cmd === '--help') process.stdout.write(HELP)
 else if (!table[cmd]) die(`unknown command: ${cmd}\n\n${HELP}`)
 else await table[cmd](args)

@@ -41,6 +41,14 @@ senpai report --format html                   # also: md, json, sarif
 - Reports include confirmed findings only unless `--include-unconfirmed` is passed.
 - `audit.jsonl` is an append-only log of commands, evidence, findings and reports.
 
+### Findings dashboard
+
+```sh
+senpai dashboard --open        # http://127.0.0.1:4747 (override with --port)
+```
+
+A live, read-only page for the current engagement: severity cards (click to filter), a findings table, a detail pane with reproduction, remediation, references and hashed evidence downloads, and the audit timeline. It refreshes every few seconds, binds to `127.0.0.1` only, and serves only the engagement data and the `evidence/` folder.
+
 ## Tools container
 
 ```sh

@@ -25,6 +25,10 @@ click auto-discovers your models and you're running.
 |:---:|:---:|
 | <img src="docs/images/screenshot-hero.png" alt="Senpai Harness workspace" width="420" /> | <img src="docs/images/screenshot-models.png" alt="Senpai Harness provider cards" width="420" /> |
 
+**Findings dashboard** (`senpai dashboard`):
+
+<img src="docs/images/screenshot-dashboard.png" alt="Senpai findings dashboard" width="860" />
+
 ---
 
 ## Features
