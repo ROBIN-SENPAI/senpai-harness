@@ -41,6 +41,8 @@
       "@pentest-harness/dsh-invariants": ["./packages/runtime-diagnostics/invariants/src/index.ts"],
       "@pentest-harness/dsh-tool-call-timeout-policy": ["./packages/guard/timeout-policy/src"],
       "@pentest-harness/dsh-tool-call-timeout-policy/invariant": ["./packages/guard/timeout-policy/src/invariant.ts"],
+      "@pentest-harness/dsh-tool-call-scope-policy": ["./packages/guard/scope-policy/src"],
+      "@pentest-harness/dsh-tool-call-scope-policy/invariant": ["./packages/guard/scope-policy/src/invariant.ts"],
       "@pentest-harness/dsh-typert-registry": ["./packages/typert/registry/src/index.ts"],
       "@pentest-harness/dsh-typert-registry/client": ["./packages/typert/registry/src/client/index.ts"],
       "@pentest-harness/dsh-api-gateway": ["./packages/api/gateway/src/index.ts"],

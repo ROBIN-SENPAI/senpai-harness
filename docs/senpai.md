@@ -62,6 +62,68 @@ senpai dashboard --open        # http://127.0.0.1:4747 (override with --port)
 
 Same read-only view (severity cards, table, detail pane, audit timeline), as its own zero-dependency Node HTTP server bound to `127.0.0.1`.
 
+## Pentest MCP tools (`tools/senpai/mcp-pentest-tools/`)
+
+A small stdio MCP server exposing `nmap_scan`, `nuclei_scan`, `scope_check`,
+and a 7-tool Metasploit RPC set — one tool per capability, the pattern
+[PentestMCP](https://arxiv.org/abs/2510.03610) uses for Metasploit. Every
+call to `nmap_scan`/`nuclei_scan`/`metasploit_exploit` is checked against the
+active `.senpai/engagement.json` scope *before* anything runs — there is no
+engagement, an empty scope, or a target outside `scope`/inside `outOfScope`
+and the tool returns a blocked result instead of executing. See
+[scope.mjs](../tools/senpai/mcp-pentest-tools/scope.mjs) for the matching
+rules (exact host, `*.domain` suffix, and IPv4 CIDR), and the
+[server's README](../tools/senpai/mcp-pentest-tools/README.md#metasploit-rpc-configuration)
+for the Metasploit tools' `MSF_RPC_*` configuration and their untested-against-a-live-server status.
+
+```sh
+senpai init --name "Acme web" --scope "app.acme.test,10.0.0.0/24"   # same workspace as the toolkit above
+cd tools/senpai/mcp-pentest-tools && npm install
+node test-client.mjs   # smoke test: lists tools, shows a blocked call and a real scan
+```
+
+Register it with the harness's existing MCP client bridge
+([`@pentest-harness/dsh-mcp-client`](../packages/mcp/mcp-client/README.md)):
+
+```yaml
+- id: mcp-pentest-tools
+  name: '@pentest-harness/dsh-mcp-client'
+  config:
+    serverName: pentest
+    transport: stdio
+    command: node
+    args: ['tools/senpai/mcp-pentest-tools/index.mjs']
+    env:
+      SENPAI_WORKSPACE: !!js process.cwd()
+```
+
+The model then sees `mcp__pentest__nmap_scan`, `mcp__pentest__nuclei_scan`,
+`mcp__pentest__scope_check`, and the `mcp__pentest__metasploit_*` tools.
+`nmap_scan`/`nuclei_scan` require `nmap`/`nuclei` on `PATH` — present already
+in the [tools container](#tools-container) image below, which also installs
+this server at `/usr/local/bin/senpai-mcp-pentest-tools`; the Metasploit
+tools instead require a separately-run `msfrpcd` reachable via `MSF_RPC_*`
+env vars (not bundled by that image).
+
+### Harness-level scope guard (defense in depth)
+
+[`@pentest-harness/dsh-tool-call-scope-policy`](../packages/guard/scope-policy/README.md)
+re-checks `nmap_scan`/`nuclei_scan`/`metasploit_exploit`'s target against the
+same `.senpai/engagement.json` scope **at the harness's own `tools/execute`
+dispatch point**, before the bridged MCP tool call reaches `dsh-mcp-client`
+at all. This is a second, independent layer, not a replacement for the
+in-server `scope.mjs` gate above — a bridged external MCP server that lacked
+its own scope check would still be blocked here. Register it alongside the
+bridge:
+
+```yaml
+- id: scope-policy
+  name: '@pentest-harness/dsh-tool-call-scope-policy'
+```
+
+Its default rules match `*__nmap_scan`/`*__nuclei_scan`/`*__metasploit_exploit`
+by suffix, so they apply regardless of the `serverName` chosen above.
+
 ## Tools container
 
 ```sh

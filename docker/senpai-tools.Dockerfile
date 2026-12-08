@@ -16,5 +16,14 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 COPY tools/senpai /opt/senpai
 RUN printf '#!/bin/sh\nexec node /opt/senpai/senpai.mjs "$@"\n' > /usr/local/bin/senpai && chmod +x /usr/local/bin/senpai
 
+# Pentest MCP tools server (nmap_scan/nuclei_scan/scope_check plus a
+# Metasploit RPC tool set, scope-enforced against /work/.senpai/engagement.json)
+# — see tools/senpai/mcp-pentest-tools/README.md. msfrpcd itself is NOT
+# installed by this image; the Metasploit tools need a separately-run
+# msfrpcd reachable via the MSF_RPC_* env vars documented there.
+RUN cd /opt/senpai/mcp-pentest-tools && npm install --omit=dev \
+    && printf '#!/bin/sh\nexec node /opt/senpai/mcp-pentest-tools/index.mjs "$@"\n' > /usr/local/bin/senpai-mcp-pentest-tools \
+    && chmod +x /usr/local/bin/senpai-mcp-pentest-tools
+
 WORKDIR /work
 CMD ["bash"]
