@@ -1,6 +1,8 @@
 # dsh-tool-call-scope-policy
 
-Harness-level Rules-of-Engagement enforcer: a single `tools/execute` around-dispatch listener that blocks a configured target-bearing tool call **before it ever reaches the registered tool body** when the target falls outside the active `.senpai/engagement.json` scope. It is a second, independent layer alongside any scope check a bridged external MCP server already does itself — [`tools/senpai/mcp-pentest-tools`](../../../tools/senpai/mcp-pentest-tools/README.md)'s own `scope.mjs` gate, for one — so a target is blocked even if that external server had no scope check of its own, matching RedAmon's hard-coded, non-disableable RoE-block design — the comparison that motivated this package; see the "Pentest MCP tools" section of [docs/senpai.md](../../../docs/senpai.md).
+English | [中文](README.zh.md)
+
+Harness-level Rules-of-Engagement enforcer: a single `tools/execute` around-dispatch listener that blocks a configured target-bearing tool call **before it ever reaches the registered tool body** when the target falls outside the active `.senpai/engagement.json` scope. It is a second, independent layer alongside any scope check a bridged external MCP server already does itself — `tools/senpai/mcp-pentest-tools`'s own `scope.mjs` gate, for one — so a target is blocked even if that external server had no scope check of its own, matching RedAmon's hard-coded, non-disableable RoE-block design — the comparison that motivated this package; see the "Pentest MCP tools" section of `docs/senpai.md`.
 
 ## Plugin (namespace: `scope-policy`)
 
