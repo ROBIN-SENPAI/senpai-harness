@@ -64,11 +64,12 @@ Same read-only view (severity cards, table, detail pane, audit timeline), as its
 
 ## Pentest MCP tools (`tools/senpai/mcp-pentest-tools/`)
 
-A small stdio MCP server exposing `nmap_scan`, `nuclei_scan`, `scope_check`,
-and a 7-tool Metasploit RPC set — one tool per capability, the pattern
-[PentestMCP](https://arxiv.org/abs/2510.03610) uses for Metasploit. Every
-call to `nmap_scan`/`nuclei_scan`/`metasploit_exploit` is checked against the
-active `.senpai/engagement.json` scope *before* anything runs — there is no
+A small stdio MCP server exposing `nmap_scan`, `nuclei_scan`, `curl_request`,
+`scope_check`, and a 7-tool Metasploit RPC set — one tool per capability,
+matching [PentestMCP](https://arxiv.org/abs/2510.03610)'s own tool table
+(nmap/curl/nuclei/metasploit). Every call to
+`nmap_scan`/`nuclei_scan`/`curl_request`/`metasploit_exploit` is checked
+against the active `.senpai/engagement.json` scope *before* anything runs — there is no
 engagement, an empty scope, or a target outside `scope`/inside `outOfScope`
 and the tool returns a blocked result instead of executing. See
 [scope.mjs](../tools/senpai/mcp-pentest-tools/scope.mjs) for the matching
@@ -98,8 +99,9 @@ Register it with the harness's existing MCP client bridge
 ```
 
 The model then sees `mcp__pentest__nmap_scan`, `mcp__pentest__nuclei_scan`,
-`mcp__pentest__scope_check`, and the `mcp__pentest__metasploit_*` tools.
-`nmap_scan`/`nuclei_scan` require `nmap`/`nuclei` on `PATH` — present already
+`mcp__pentest__curl_request`, `mcp__pentest__scope_check`, and the
+`mcp__pentest__metasploit_*` tools. `nmap_scan`/`nuclei_scan`/`curl_request`
+require `nmap`/`nuclei`/`curl` on `PATH` — present already
 in the [tools container](#tools-container) image below, which also installs
 this server at `/usr/local/bin/senpai-mcp-pentest-tools`; the Metasploit
 tools instead require a separately-run `msfrpcd` reachable via `MSF_RPC_*`
@@ -108,7 +110,7 @@ env vars (not bundled by that image).
 ### Harness-level scope guard (defense in depth)
 
 [`@pentest-harness/dsh-tool-call-scope-policy`](../packages/guard/scope-policy/README.md)
-re-checks `nmap_scan`/`nuclei_scan`/`metasploit_exploit`'s target against the
+re-checks `nmap_scan`/`nuclei_scan`/`curl_request`/`metasploit_exploit`'s target against the
 same `.senpai/engagement.json` scope **at the harness's own `tools/execute`
 dispatch point**, before the bridged MCP tool call reaches `dsh-mcp-client`
 at all. This is a second, independent layer, not a replacement for the
@@ -121,7 +123,8 @@ bridge:
   name: '@pentest-harness/dsh-tool-call-scope-policy'
 ```
 
-Its default rules match `*__nmap_scan`/`*__nuclei_scan`/`*__metasploit_exploit`
+Its default rules match
+`*__nmap_scan`/`*__nuclei_scan`/`*__curl_request`/`*__metasploit_exploit`
 by suffix, so they apply regardless of the `serverName` chosen above.
 
 ## Tools container

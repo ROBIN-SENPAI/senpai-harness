@@ -26,6 +26,13 @@ import { checkScope, extractHost } from './scope.ts'
  */
 export const SCOPE_BLOCKED = 'SCOPE_BLOCKED'
 
+/**
+ * The structured error `code` for a {@link SENSITIVE_TLDS} hit — distinct from
+ * {@link SCOPE_BLOCKED} because this floor is never a matter of engagement
+ * configuration.
+ */
+export const SENSITIVE_TLD_BLOCKED = 'SENSITIVE_TLD_BLOCKED'
+
 /** Cordis plugin name used by loader diagnostics. */
 export const name = 'scope-policy'
 
@@ -52,11 +59,11 @@ export interface ScopePolicyConfig {
   /** Workspace root containing `.senpai/engagement.json`. Default: `process.cwd()`. */
   workspace?: string
   /**
-   * Target-bearing tool rules. Defaults to the three current consumers in
+   * Target-bearing tool rules. Defaults to the four current consumers in
    * `tools/senpai/mcp-pentest-tools`, matched by suffix so any bridged
-   * `serverName` works: `nmap_scan`/`nuclei_scan`'s `target`, and
-   * `metasploit_exploit`'s `module_options.RHOSTS` (falling back to
-   * `module_options.RHOST`).
+   * `serverName` works: `nmap_scan`/`nuclei_scan`/`curl_request`'s `target`
+   * (`url` for `curl_request`), and `metasploit_exploit`'s
+   * `module_options.RHOSTS` (falling back to `module_options.RHOST`).
    */
   rules?: TargetRule[]
 }
@@ -64,8 +71,33 @@ export interface ScopePolicyConfig {
 const DEFAULT_RULES: TargetRule[] = [
   { tool: '*__nmap_scan', argPaths: ['target'] },
   { tool: '*__nuclei_scan', argPaths: ['target'] },
+  { tool: '*__curl_request', argPaths: ['url'] },
   { tool: '*__metasploit_exploit', argPaths: ['module_options.RHOSTS', 'module_options.RHOST'] },
 ]
+
+/**
+ * Top-level domains permanently blocked regardless of `.senpai/engagement.json`
+ * or `config.rules` — matching RedAmon's hard-coded, non-disableable
+ * `.gov`/`.mil`/`.edu`/`.int` guardrail. Checked via {@link DEFAULT_RULES}'s
+ * own target extraction, never the configured `rules`, so narrowing or
+ * emptying `rules` cannot remove this floor; the only way to remove it is to
+ * not register this plugin at all.
+ */
+const SENSITIVE_TLDS = ['gov', 'mil', 'edu', 'int']
+
+function isSensitiveTld(host: string): boolean {
+  const normalized = host.toLowerCase().replace(/\.$/, '')
+  return SENSITIVE_TLDS.some(tld => normalized === tld || normalized.endsWith(`.${tld}`))
+}
+
+function sensitiveTldBlockedResult(toolName: string, host: string): ToolExecutionResult {
+  const message = `scope guard blocked ${toolName}: "${host}" is on a permanently blocked top-level domain (.gov/.mil/.edu/.int) — this floor cannot be disabled by config`
+  return {
+    content: [{ type: 'text', text: `Error: ${message}` }],
+    isError: true,
+    error: { message, info: { name: 'SensitiveTldBlockedError', code: SENSITIVE_TLD_BLOCKED } },
+  }
+}
 
 export const Config: Schema<ScopePolicyConfig> = Schema.object({
   workspace: Schema.string(),
@@ -123,6 +155,13 @@ export function apply(ctx: Context, config: ScopePolicyConfig): void {
   const rules = config.rules ?? DEFAULT_RULES
 
   ctx.on('tools/execute', async (exec, next): Promise<ToolExecutionResult> => {
+    const floorRule = matchRule(DEFAULT_RULES, exec.name)
+    const floorTarget = floorRule ? extractTarget(floorRule, exec.arguments) : undefined
+    if (floorTarget !== undefined) {
+      const host = extractHost(floorTarget)
+      if (isSensitiveTld(host)) return sensitiveTldBlockedResult(exec.name, host)
+    }
+
     const rule = matchRule(rules, exec.name)
     if (!rule) return next()
 

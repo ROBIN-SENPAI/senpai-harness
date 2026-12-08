@@ -28,12 +28,13 @@ interface TargetRule {
 }
 ```
 
-`DEFAULT_RULES` covers the three current target-bearing tools in `tools/senpai/mcp-pentest-tools`, matched by suffix so any bridged `serverName` works regardless of how the deployment's `dsh-mcp-client` entry names it:
+`DEFAULT_RULES` covers the four current target-bearing tools in `tools/senpai/mcp-pentest-tools`, matched by suffix so any bridged `serverName` works regardless of how the deployment's `dsh-mcp-client` entry names it:
 
 | `tool` | `argPaths` |
 |---|---|
 | `*__nmap_scan` | `target` |
 | `*__nuclei_scan` | `target` |
+| `*__curl_request` | `url` |
 | `*__metasploit_exploit` | `module_options.RHOSTS`, `module_options.RHOST` |
 
 ### Behavior
@@ -46,6 +47,10 @@ For a dispatched tool whose `exec.name` matches a configured rule's `tool`:
 
 A tool whose `exec.name` matches no configured rule delegates unchanged — this plugin has no blanket default-deny; only configured rules are enforced.
 
+### Sensitive-TLD floor (non-disableable)
+
+Independent of `config.rules` and of `.senpai/engagement.json`, a dispatched tool whose `exec.name` matches one of `DEFAULT_RULES` — always these four built-in rules, never the configured `rules` — and whose extracted target's host ends in `.gov`, `.mil`, `.edu`, or `.int` is blocked with a structured `SENSITIVE_TLD_BLOCKED` result, matching RedAmon's hard-coded "cannot be disabled" RoE guardrail for the same four TLDs. A custom `rules` config that narrows, replaces, or omits a tool cannot remove this floor for that tool; the only way to remove it is to not register this plugin at all. This floor runs before — and independently of — the configurable scope check in "Behavior" above, so a `.gov` host in an explicit `scope` entry is still blocked.
+
 ### Composing with other `tools/execute` wrappers
 
 Combines with `@pentest-harness/dsh-tool-call-timeout-policy` and any future wrapper by cordis registration order, same as that package documents. Registration order has no scope-relevant effect here (this plugin never retries or re-dispatches), but an earlier-registered wrapper's deadline still covers whatever of this plugin's synchronous scope check runs inside it.
@@ -56,7 +61,7 @@ Combines with `@pentest-harness/dsh-tool-call-timeout-policy` and any future wra
 
 #### What the model sees
 
-This plugin adds no prompt or schema. If a configured target-bearing tool call is blocked, it replaces the (never-dispatched) tool body's outcome with `Error: scope guard blocked <tool>: "<host>" is not authorized (<reason>)` plus structured `SCOPE_BLOCKED`; otherwise the tool's own result passes through unchanged.
+This plugin adds no prompt or schema. If a target-bearing tool call is blocked by the sensitive-TLD floor, it replaces the (never-dispatched) tool body's outcome with `Error: scope guard blocked <tool>: "<host>" is on a permanently blocked top-level domain (.gov/.mil/.edu/.int) — this floor cannot be disabled by config` plus structured `SENSITIVE_TLD_BLOCKED`. If blocked instead by the configurable scope check, it replaces it with `Error: scope guard blocked <tool>: "<host>" is not authorized (<reason>)` plus structured `SCOPE_BLOCKED`. Otherwise the tool's own result passes through unchanged.
 
 #### Token effect
 
@@ -72,3 +77,5 @@ Append-only; newly visible content follows the reusable request prefix and does 
 - **Suffix matching only, no full glob** — a `tool` pattern supports at most one leading `*`; there is no mid-string or multi-wildcard matching.
 - **Duplicated scope-matching algorithm** — `src/scope.ts` re-implements `tools/senpai/mcp-pentest-tools/scope.mjs`'s matching rules rather than sharing one module, because that script is a standalone Node ESM file outside this repository's TypeScript package graph (`tools/` is not built by `tsc`/`tsdown`). A change to the scope-matching rules must be ported to both files by hand; this is accepted as the cost of a genuinely independent second enforcement layer (the whole point of defense-in-depth is that the two checks do not share a single point of failure), not an oversight.
 - **No blanket default-deny** — only tools matching a configured `rule.tool` are checked; a future bridged MCP tool with its own target argument needs its own `TargetRule` entry (or a matching `*` suffix already in `DEFAULT_RULES`) to be covered by this layer.
+- **Sensitive-TLD floor covers only the four built-in rules** — it recognizes a target only via `DEFAULT_RULES`'s fixed tool/argPath list (`nmap_scan`/`nuclei_scan`/`curl_request`/`metasploit_exploit`), never a custom `rules` entry; a future bridged tool needs its pattern added to `DEFAULT_RULES` itself (not just `config.rules`) to gain this floor.
+- **Fixed four TLDs, suffix-matched** — `.gov`/`.mil`/`.edu`/`.int` only, mirroring RedAmon's own list; a host under a different sensitive TLD (e.g. a national `.gov.xx` already matches via suffix, but an organization-specific sensitive domain outside this list does not) relies on the configurable scope check instead.

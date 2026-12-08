@@ -16,7 +16,7 @@ import { CallId } from '@pentest-harness/dsh-llm'
 import SystemPrompt from '@pentest-harness/dsh-system-prompt'
 import ToolRuntime, { defineContentToolFixture } from '@pentest-harness/dsh-tools'
 import * as scopePolicy from '@pentest-harness/dsh-tool-call-scope-policy'
-import { SCOPE_BLOCKED } from '@pentest-harness/dsh-tool-call-scope-policy'
+import { SCOPE_BLOCKED, SENSITIVE_TLD_BLOCKED } from '@pentest-harness/dsh-tool-call-scope-policy'
 
 const testSignal = new AbortController().signal
 
@@ -141,6 +141,67 @@ describe('scope-policy: metasploit_exploit nested RHOSTS argPath', () => {
       arguments: { module: 'exploit/x', module_options: { RHOSTS: '10.0.0.42' }, payload: 'p' },
       signal: testSignal,
     })
+    expect(result.isError).toBe(false)
+    expect(wasInvoked()).toBe(true)
+  })
+})
+
+describe('scope-policy: default rules against curl_request', () => {
+  it('blocks an out-of-scope url before the tool body runs', async () => {
+    writeEngagement({ name: 'eng', scope: ['scanme.nmap.org'], outOfScope: [] })
+    const ctx = await setup()
+    const { tool, wasInvoked } = trackedTool('mcp__pentest__curl_request')
+    ctx.tools.register(tool)
+    const result = await ctx.tools.execute({ callId: CallId('c1'), name: 'mcp__pentest__curl_request', arguments: { url: 'https://example.com/' }, signal: testSignal })
+    expect(result.isError).toBe(true)
+    expect(result.error?.info?.code).toBe(SCOPE_BLOCKED)
+    expect(wasInvoked()).toBe(false)
+  })
+
+  it('allows an in-scope url through to the tool body', async () => {
+    writeEngagement({ name: 'eng', scope: ['scanme.nmap.org'], outOfScope: [] })
+    const ctx = await setup()
+    const { tool, wasInvoked } = trackedTool('mcp__pentest__curl_request')
+    ctx.tools.register(tool)
+    const result = await ctx.tools.execute({ callId: CallId('c1'), name: 'mcp__pentest__curl_request', arguments: { url: 'https://scanme.nmap.org/' }, signal: testSignal })
+    expect(result.isError).toBe(false)
+    expect(wasInvoked()).toBe(true)
+  })
+})
+
+describe('scope-policy: sensitive-TLD floor (non-disableable)', () => {
+  it('blocks a .gov target even when the engagement scope explicitly includes it', async () => {
+    writeEngagement({ name: 'eng', scope: ['target.gov'], outOfScope: [] })
+    const ctx = await setup()
+    const { tool, wasInvoked } = trackedTool('mcp__pentest__nmap_scan')
+    ctx.tools.register(tool)
+    const result = await ctx.tools.execute({ callId: CallId('c1'), name: 'mcp__pentest__nmap_scan', arguments: { target: 'target.gov' }, signal: testSignal })
+    expect(result.isError).toBe(true)
+    expect(result.error?.info?.code).toBe(SENSITIVE_TLD_BLOCKED)
+    expect(wasInvoked()).toBe(false)
+  })
+
+  it('blocks a .mil target even when custom rules replace the defaults and do not cover this tool', async () => {
+    writeEngagement({ name: 'eng', scope: ['allowed.test'], outOfScope: [] })
+    const ctx = await setup({ rules: [{ tool: 'custom_tool', argPaths: ['host'] }] })
+    const { tool, wasInvoked } = trackedTool('mcp__pentest__metasploit_exploit')
+    ctx.tools.register(tool)
+    const result = await ctx.tools.execute({
+      callId: CallId('c1'), name: 'mcp__pentest__metasploit_exploit',
+      arguments: { module: 'exploit/x', module_options: { RHOSTS: 'target.mil' }, payload: 'p' },
+      signal: testSignal,
+    })
+    expect(result.isError).toBe(true)
+    expect(result.error?.info?.code).toBe(SENSITIVE_TLD_BLOCKED)
+    expect(wasInvoked()).toBe(false)
+  })
+
+  it('does not block a target under a sensitive TLD as a substring, e.g. "notgov.test"', async () => {
+    writeEngagement({ name: 'eng', scope: ['notgov.test'], outOfScope: [] })
+    const ctx = await setup()
+    const { tool, wasInvoked } = trackedTool('mcp__pentest__nmap_scan')
+    ctx.tools.register(tool)
+    const result = await ctx.tools.execute({ callId: CallId('c1'), name: 'mcp__pentest__nmap_scan', arguments: { target: 'notgov.test' }, signal: testSignal })
     expect(result.isError).toBe(false)
     expect(wasInvoked()).toBe(true)
   })
