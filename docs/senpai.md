@@ -96,6 +96,11 @@ Register it with the harness's existing MCP client bridge
     args: ['tools/senpai/mcp-pentest-tools/index.mjs']
     env:
       SENPAI_WORKSPACE: !!js process.cwd()
+    toolCallTimeoutMs: 300000 # must exceed nuclei_scan's own 240_000ms budget
+    # (and nmap_scan's 120_000ms) — the bridge's own 60_000ms default is
+    # shorter than either, and the scanner process keeps running against
+    # the live target after the bridge times out, with no way left to
+    # retrieve its result.
 ```
 
 The model then sees `mcp__pentest__nmap_scan`, `mcp__pentest__nuclei_scan`,
