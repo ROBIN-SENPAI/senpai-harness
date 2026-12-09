@@ -58,6 +58,8 @@ senpai report --format html                   # also: md, json, sarif — each i
 senpai graph                                   # standalone HTML attack-surface map of assets + findings
 senpai ioc add --type hash --value d41d8... --notes "dropped webshell md5" --finding F-001
 senpai ioc list                                 # indicators of compromise, included in every report format
+senpai update --check                          # how many commits behind origin, no change made
+senpai update                                  # git fetch + fast-forward this toolkit checkout, then refresh installed skills
 ```
 
 - Findings carry severity, CVSS, CWE, status (`confirmed`/`unconfirmed`/`theory`/`fixed`/`accepted`), reproduction, remediation and hashed evidence.
@@ -74,6 +76,7 @@ senpai ioc list                                 # indicators of compromise, incl
 - `ioc add --type ip|domain|url|hash|file|registry|other --value V [--notes N] [--finding F-001]` / `ioc list` / `ioc show ID` is a flat indicators-of-compromise registry, stored in `.senpai/iocs.json` and included in every `md`/`html`/`json` report for blue-team handoff. It is pure documentation — nothing here executes a command, touches a target, or represents a C2/implant/evasion capability. Idea credit: the post-exploitation framework NukeRat (`nukeratframework/nukerat`, GPL-3.0) lists "Reports: executed commands, IOCs, and compromised hosts" among its features; this reimplements only that one reporting concept as an original, standalone registry. The archive reviewed here is itself just a thin public installer — its C2/implant/evasion logic is downloaded separately at install time and was neither present to read nor is it reused.
 - Reports include confirmed findings only unless `--include-unconfirmed` is passed.
 - `audit.jsonl` is an append-only log of commands, evidence, findings, assets and reports.
+- `update [--check]` keeps a cloned toolkit checkout current without a full re-clone: it runs `git fetch` against the checkout's own remote, compares the local branch against its upstream, and (without `--check`) fast-forwards only — it refuses outright on uncommitted local changes or a diverged branch rather than overwriting anything. After a successful update it re-runs `scripts/senpai-install-skills.mjs` so every installed skill's toolkit path stays correct. `--check` reports how far behind origin the checkout is without changing anything.
 
 ### Findings dashboard
 
