@@ -94,6 +94,16 @@ senpai --no-open          # don't open a browser
 senpai --port 3000        # run on another port
 ```
 
+### Updating
+
+From inside your clone, pull the latest release without re-downloading anything:
+
+```sh
+node tools/senpai/senpai.mjs update
+```
+
+Fetches and fast-forwards your checkout (refuses on local changes or a diverged branch, never overwrites anything), then refreshes installed skills to match. Add `--check` to see how far behind you are without changing anything.
+
 ---
 
 ## First run — connect any AI model
