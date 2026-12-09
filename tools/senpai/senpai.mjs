@@ -3,10 +3,11 @@
 // vault with SHA-256 hashes, audit log, and report generation (md/html/json/sarif).
 // Zero dependencies. Data lives in `<workspace>/.senpai/` where the workspace is
 // `$SENPAI_WORKSPACE` or the current directory.
-import { spawn } from 'node:child_process'
+import { execFileSync, spawn } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { createReadStream, createWriteStream, existsSync, mkdirSync, readFileSync, writeFileSync, appendFileSync, copyFileSync, statSync } from 'node:fs'
-import { basename, join, resolve } from 'node:path'
+import { basename, dirname, join, resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
 
 const SEVERITIES = ['critical', 'high', 'medium', 'low', 'info']
 const STATUSES = ['confirmed', 'unconfirmed', 'theory', 'fixed', 'accepted']
@@ -1148,6 +1149,44 @@ async function cmdGraph({ flags }) {
   console.log(`Wrote ${graph.meta.nodeCount} node(s), ${graph.meta.edgeCount} edge(s) -> ${out}`)
 }
 
+/**
+ * Updates this toolkit's own checkout in place: `git fetch` + a fast-forward-only
+ * merge (never a force-push-style rewrite, never run against local changes), then
+ * re-runs the skill installer so every skill's toolkit path stays correct. Pulls
+ * only the new commits — not a full re-clone or a `pnpm install`/`pnpm build` of
+ * the whole monorepo — because this script and the skill files are the only
+ * things an engagement actually runs.
+ */
+function cmdUpdate({ flags }) {
+  const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..')
+  if (!existsSync(join(repoRoot, '.git'))) die(`not a git checkout (${repoRoot} has no .git) — update by re-cloning the repo instead`)
+  const git = (...a) => execFileSync('git', ['-C', repoRoot, ...a], { encoding: 'utf8' }).trim()
+  let status
+  try { status = git('status', '--porcelain') } catch (e) { die(`git status failed: ${e.message}`) }
+  if (status) die('local changes present in the toolkit checkout — commit or stash them first, then run `senpai update` again (this never discards uncommitted work)')
+  let branch
+  try { branch = git('rev-parse', '--abbrev-ref', 'HEAD') } catch (e) { die(`git rev-parse failed: ${e.message}`) }
+  try { git('fetch', '--quiet', 'origin', branch) } catch (e) { die(`git fetch failed: ${e.message}`) }
+  const before = git('rev-parse', 'HEAD')
+  let upstream
+  try { upstream = git('rev-parse', '@{u}') } catch { die(`no upstream configured for branch '${branch}' — set one with: git -C "${repoRoot}" branch --set-upstream-to=origin/${branch}`) }
+  if (before === upstream) { console.log(`Already up to date (${branch} @ ${before.slice(0, 10)}).`); return }
+  const behindLog = git('log', '--oneline', `${before}..${upstream}`)
+  if (flags.check) {
+    const n = behindLog.split('\n').filter(Boolean).length
+    console.log(`${n} commit(s) behind origin/${branch}:\n${behindLog}\n\nRun 'senpai update' to pull.`)
+    return
+  }
+  try { git('merge', '--ff-only', upstream) } catch (e) { die(`fast-forward failed — the local branch has diverged from origin/${branch}; resolve manually in "${repoRoot}": ${e.message}`) }
+  const after = git('rev-parse', 'HEAD')
+  console.log(`Updated ${branch}: ${before.slice(0, 10)} -> ${after.slice(0, 10)}\n${behindLog}`)
+  const installer = join(repoRoot, 'scripts', 'senpai-install-skills.mjs')
+  if (existsSync(installer)) {
+    try { execFileSync(process.execPath, [installer], { stdio: 'inherit' }) }
+    catch (e) { console.error(`senpai: skills refresh failed (${e.message}) — run manually: node "${installer}"`) }
+  }
+}
+
 const HELP = `senpai — engagement toolkit (data in ./.senpai or $SENPAI_WORKSPACE/.senpai)
 
   init [--name N] [--client C] [--tester T] [--scope a,b] [--out-of-scope x] [--authorization "ref"] [--force]
@@ -1180,11 +1219,13 @@ const HELP = `senpai — engagement toolkit (data in ./.senpai or $SENPAI_WORKSP
   graph [--out FILE]                standalone draggable/zoomable attack-surface graph (assets + findings) as one HTML file
   ioc add --type ip|domain|url|hash|file|registry|other --value V [--notes N] [--finding F-001]
   ioc list [--type T] | show ID     indicators-of-compromise registry, included in every report format
+  update [--check]                  git fetch + fast-forward this toolkit checkout, then refresh installed skills
+                                     (pulls only the new commits, not a full re-clone; refuses on local changes)
 `
 
 const [cmd, ...rest] = process.argv.slice(2)
 const args = parseArgs(rest)
-const table = { init: cmdInit, status: cmdStatus, asset: cmdAsset, finding: cmdFinding, evidence: cmdEvidence, log: cmdLog, run: cmdRun, report: cmdReport, dashboard: cmdDashboard, graph: cmdGraph, ioc: cmdIoc }
+const table = { init: cmdInit, status: cmdStatus, asset: cmdAsset, finding: cmdFinding, evidence: cmdEvidence, log: cmdLog, run: cmdRun, report: cmdReport, dashboard: cmdDashboard, graph: cmdGraph, ioc: cmdIoc, update: cmdUpdate }
 // `--help`/`-h` anywhere after the command (e.g. `init --help`), not just as
 // the command itself, must short-circuit before any subcommand handler
 // runs — otherwise it's parsed as an ordinary unrecognized flag and the
