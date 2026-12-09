@@ -41,6 +41,7 @@ export function startDashboard({ paths, port }) {
       const body = {
         engagement: readJson(paths.engagement, null),
         findings: readJson(paths.findings, []),
+        assets: readJson(paths.assets, []),
         audit: readAuditTail(paths.audit, 40),
         generatedAt: new Date().toISOString(),
       }
@@ -124,6 +125,7 @@ tbody tr{cursor:pointer;transition:.12s background}tbody tr:hover{background:var
 <div class="panel"><h2>Findings <span class="st" id="count"></span></h2><table><thead><tr><th>ID</th><th>Severity</th><th>Title</th><th>CVSS</th></tr></thead><tbody id="rows"></tbody></table><div class="empty" id="empty" hidden>No findings yet. Add one with <code>senpai finding add</code>.</div></div>
 <div class="panel"><h2>Details</h2><div id="detail" class="empty">Select a finding to see its reproduction, impact, remediation and evidence.</div></div>
 </div>
+<div class="panel"><h2>Assets <span class="st" id="acount"></span></h2><table><thead><tr><th>ID</th><th>Kind</th><th>Value</th><th>Findings</th></tr></thead><tbody id="arows"></tbody></table><div class="empty" id="aempty" hidden>No assets yet. Add one with <code>senpai asset add</code>.</div></div>
 <div class="panel"><h2>Audit timeline</h2><div class="tl" id="tl"></div></div>
 </main>
 <script>
@@ -132,7 +134,7 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const col=s=>'var(--'+s+')';
 const badge=s=>'<span class="badge" style="color:'+col(s)+';border-color:'+col(s)+'55;background:'+col(s)+'18">'+esc(s)+'</span>';
 function render(){
-  const f=state.findings,e=state.engagement;
+  const f=state.findings,e=state.engagement,as=state.assets||[];
   document.getElementById('eng').textContent=e?e.name+(e.client?' — '+e.client:''):'No engagement initialised';
   const mp=document.getElementById('metaPanel');
   if(e){mp.hidden=false;document.getElementById('meta').innerHTML=[['Scope',(e.scope||[]).join(', ')||'n/a'],['Out of scope',(e.outOfScope||[]).join(', ')||'—'],['Tester',e.tester||'—'],['Authorization',e.authorization||'—'],['Started',e.startedAt?new Date(e.startedAt).toLocaleString():'—']].map(([k,v])=>'<div><span>'+k+'</span>'+esc(v)+'</div>').join('')}else mp.hidden=true;
@@ -144,10 +146,15 @@ function render(){
   const d=f.find(x=>x.id===sel);const dp=document.getElementById('detail');
   if(!d){dp.className='empty';dp.textContent='Select a finding to see its reproduction, impact, remediation and evidence.'}
   else{dp.className='detail';const blk=(t,v,pre)=>v?'<div class="blk"><h4>'+t+'</h4>'+(pre?'<pre>':'<p>')+esc(v)+(pre?'</pre>':'</p>')+'</div>':'';
-    dp.innerHTML='<h3>'+esc(d.id)+' · '+esc(d.title)+'</h3><div class="kv"><div>Severity</div><div>'+badge(d.severity)+' &nbsp;'+esc(d.status)+'</div><div>CVSS</div><div>'+(d.cvss??'—')+(d.cvssVector?' <span class="st">'+esc(d.cvssVector)+'</span>':'')+'</div><div>Target</div><div class="tg">'+esc(d.target||'—')+'</div><div>CWE</div><div>'+esc(d.cwe||'—')+'</div></div>'
+    const asset=d.assetId?as.find(x=>x.id===d.assetId):null;
+    dp.innerHTML='<h3>'+esc(d.id)+' · '+esc(d.title)+'</h3><div class="kv"><div>Severity</div><div>'+badge(d.severity)+' &nbsp;'+esc(d.status)+'</div><div>CVSS</div><div>'+(d.cvss??'—')+(d.cvssVector?' <span class="st">'+esc(d.cvssVector)+'</span>':'')+'</div><div>Target</div><div class="tg">'+esc(d.target||'—')+'</div><div>Asset</div><div>'+(asset?esc(d.assetId)+' <span class="st">'+esc(asset.value)+'</span>':(d.assetId?esc(d.assetId):'—'))+'</div><div>CWE</div><div>'+esc(d.cwe||'—')+'</div></div>'
       +blk('Description',d.description)+blk('Impact',d.impact)+blk('Reproduction',d.reproduction,true)+blk('Remediation',d.remediation)
       +((d.references||[]).length?'<div class="blk"><h4>References</h4><p>'+d.references.map(r=>'<a href="'+esc(r)+'" target="_blank" rel="noreferrer">'+esc(r)+'</a>').join('<br>')+'</p></div>':'')
       +((d.evidence||[]).length?'<div class="blk"><h4>Evidence</h4>'+d.evidence.map(v=>'<div class="ev"><a href="/'+esc(v.file)+'">'+esc(v.file.replace(/^evidence\//,''))+'</a><code>sha256:'+esc(String(v.sha256).slice(0,12))+'…</code></div>').join('')+'</div>':'')}
+  const acov=as.map(a=>({a,n:f.filter(x=>x.assetId===a.id).length})).sort((x,y)=>y.n-x.n);
+  document.getElementById('acount').textContent='('+as.length+')';
+  document.getElementById('aempty').hidden=as.length>0;
+  document.getElementById('arows').innerHTML=acov.map(({a,n})=>'<tr><td>'+esc(a.id)+'</td><td>'+esc(a.kind)+'</td><td>'+esc(a.value)+(a.parent?'<div class="st">under '+esc(a.parent)+'</div>':'')+(a.tags&&a.tags.length?'<div class="tg">'+esc(a.tags.join(', '))+'</div>':'')+'</td><td>'+n+'</td></tr>').join('');
   document.getElementById('tl').innerHTML=state.audit.length?state.audit.map(a=>{const{time,type,...r}=a;return '<div class="row"><div class="t">'+new Date(time).toLocaleTimeString()+'</div><div><span class="ty">'+esc(type)+'</span> <span class="st">'+esc(Object.entries(r).filter(([,v])=>v!==null&&v!=='').map(([k,v])=>k+'='+(typeof v==='object'?JSON.stringify(v):v)).join('  ')).slice(0,220)+'</span></div></div>'}).join(''):'<div class="empty">No audit entries yet.</div>';
 }
 async function tick(){try{const r=await fetch('/api/state',{cache:'no-store'});state=await r.json();document.getElementById('dot').className='dot';document.getElementById('upd').textContent='live · '+new Date().toLocaleTimeString();render()}catch{document.getElementById('dot').className='dot off';document.getElementById('upd').textContent='offline'}}

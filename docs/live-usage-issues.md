@@ -12,8 +12,48 @@ small.
 - Target: Lightspark Public Bug Bounty (Intigriti), real public program.
 - Workspace: `C:\Users\ROBIN\pentest-engagements\lightspark` (outside this repo).
 - Started: 2026-12-08.
+- Target: demo.testfire.net (Altoro Mutual), HCL/IBM AppScan's own public, intentionally-vulnerable demo site. Workspace: `/tmp/senpai-altoro` (outside this repo). One confirmed finding: reflected XSS (CWE-79) in `search.jsp`'s `query` parameter, verified by an actually-firing `alert(1)` and the raw unescaped HTTP response body, then recorded end to end with `finding add --template xss`, `evidence add`, `finding triage`, and `report --format md`.
+- Target: Corporate Tools (HackerOne), real public bounty program, 114 in-scope assets. No `.senpai` workspace opened for this one yet. No confirmed finding: reconnaissance against the live production frontend bundle turned up a guest invoice lookup (`/api/v3/client/invoices/guest_find`, parameters `invoice_number` and `token`) that is a plausible IDOR/broken-access-control candidate, but completing the test needs a real invoice+token pair, and this program's own policy forbids completing a real purchase (every purchase here files a real state document) to obtain one.
 
 ## Issues
+
+### 6. FIXED: `finding triage`'s sensitive-file-signature check matched the evidence file's *name* only, missing a real leaked file's own content
+
+**Where:** `tools/senpai/senpai.mjs`, `triageOne()`'s evidence text assembly (now backed by the new `readEvidenceSnippet()` helper).
+
+**How I found it:** While running `finding triage` against a local exercise's `F-002` (a real SQL-dump-exposure finding with a correctly attached evidence file whose stored content actually contained `INSERT INTO users VALUES...`), the check still flagged it `[recheck] sensitive-file-signature`. `triageOne()` built its matched text from `f.description`, `f.reproduction`, and only each evidence entry's `file` *name* (`e.file`) — never the bytes actually stored under `.senpai/evidence/` — so a finding whose free-text fields didn't happen to repeat the leak pattern always missed, regardless of what its evidence file held.
+
+**Why it mattered:** The whole point of this check is to catch a finding whose evidence doesn't yet back up its claim before it reaches a client; a finding with genuinely confirming evidence attached, correctly, still tripped the same false flag — the opposite of what the check is for.
+
+**Fix applied:** Added `readEvidenceSnippet(evidenceFile)`, which reads up to `EVIDENCE_SNIFF_BYTES` (8192) of the evidence file's own stored content from `.senpai/evidence/`, returning `''` on any read failure instead of throwing. `triageOne()` now matches the sensitive-file-signature regex against each evidence file's name *and* this content snippet, not the name alone. Verified against three cases: a real signature match inside evidence content (recheck flag now absent), a text-only match with no evidence file (still flagged, unaffected by the fix), and a finding referencing a since-deleted evidence path (degrades to the name-only match instead of throwing).
+
+**Status:** Fixed.
+
+### 5. FIXED: no CLI usage error for an unknown flag like `--help` — ran `init`/`finding add` for real instead of showing usage, a second time (first hit this same gotcha earlier in the engagement with `init --help`)
+
+**Where:** `tools/senpai/senpai.mjs` — no subcommand validates its flags against a known set; an unrecognized flag is silently ignored rather than rejected.
+
+**How I found it:** Ran `node senpai.mjs finding add --title test --severity low` to check `finding add`'s usage before logging a real finding, intending it as a dry-run/usage check (by analogy with every other CLI tool's `--help`). It created a real `F-001` finding with title "test" in the live Lightspark engagement's `findings.json` instead of showing usage or erring. This is the same class of mistake as the earlier `init --help` incident (recorded only in this session's own history, not yet in this log) — a one-off typo is understandable once, but hitting the identical gotcha twice in one engagement means the CLI's lack of a `--help`/unknown-flag error is a real, recurring hazard, not just operator error.
+
+**Why it matters:** Any command run with a mistyped or unsupported flag silently does something other than what was intended, with no error — for a tool that writes to a findings/evidence/audit trail meant to back a real bug bounty submission, a silent wrong action is worse than a loud failure. Recovered this time only by hand-editing/overwriting the junk record immediately after noticing it in the command's own output.
+
+**Fix applied:** The top-level dispatch in `senpai.mjs` now checks for `--help`/`-h` in the parsed flags of *any* subcommand (not just when `--help` is the command itself) and shows usage before the subcommand handler runs. This fixes the exact repeated gotcha — `<command> --help` no longer executes the command for real. Verified: `init --name test --help` now prints usage and creates no `.senpai` directory at all.
+
+**Not fixed, and out of scope for this change:** A *different* mistyped or unsupported flag (anything other than `--help`/`-h`) is still silently ignored rather than rejected — no subcommand validates its flags against a known set. That is a broader change (per-subcommand flag allowlists) deserving its own review, not bundled into this fix.
+
+**Status:** Fixed (the specific `--help` gotcha); the broader unknown-flag-rejection gap remains open.
+
+### 4. FIXED: `finding update` had no way to add/correct `--ref`, `--cvss`, `--cvss-vector`, or `--cwe` after creation, and its own usage text didn't match what it actually accepted
+
+**Where:** `tools/senpai/senpai.mjs`, the `finding update` branch of `cmdFinding()` and the `HELP` usage string.
+
+**How I found it:** While logging a real finding (clickjacking exposure on `tfr-sandbox.striga.com`, see the dashboard/report), needed to add a `--ref` URL and `--cwe` after already creating the finding with `add`. `finding update F-001 --ref ... --cwe ...` ran without error but silently left `references: []` and `cwe: null` unchanged — `update`'s code only handled `status`/`severity`/`title`/`target`/`description`/`impact`/`repro`/`remediation`/`evidence`, none of which include `ref`/`cvss`/`cvss-vector`/`cwe`. Separately, the CLI's own usage text for `update` listed only `--status --severity --evidence`, silently omitting the six content fields (`title`/`target`/`description`/`impact`/`repro`/`remediation`) that *did* already work — so the documented and actual behavior disagreed in both directions at once.
+
+**Why it mattered:** A finding's references/CVSS/CWE are exactly the fields most likely to be added after the fact (once a CVE/CWE is confirmed, or a reference link is found) rather than known at creation time — with no update path, the only way to add them was deleting and recreating the finding (losing its id, evidence, and audit history) or hand-editing `findings.json` directly, bypassing the tool's own audit log entirely.
+
+**Fix:** `update` now also accepts `--cwe`/`--cvss-vector` (replace) and `--cvss` (validated 0-10, replace), and `--ref` (append, matching `--evidence`'s already-append behavior). The `HELP` usage string now lists the complete, accurate set of `update` flags, split across two lines, and notes which append vs. replace.
+
+**Status:** Fixed.
 
 ### 3. FIXED (partial): `nuclei_scan`'s `-as` default timeout (180s) is too tight for a multi-service host — bumped to 240s, but still a guess, not a guarantee
 
